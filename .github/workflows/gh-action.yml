@@ -8,7 +8,6 @@ on:
         required: true
         default: "sailfish"
         type: choice
- 
         options:
           - shiba
           - husky
@@ -32,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repo
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Clone Repo PixelPropsModule
         uses: whyakari/github-repo-action@v3.1
@@ -49,8 +48,8 @@ jobs:
       - name: Install protobuf
         working-directory: ./PixelPropsModule
         run: |
-          pip install --upgrade pip
-          pip3 install -Iv protobuf==3.20.3
+          python3 -m pip install --upgrade pip
+          python3 -m pip install --user -Iv protobuf==3.20.3
 
       - name: Make executable all script
         working-directory: ./PixelPropsModule
@@ -69,24 +68,24 @@ jobs:
 
       - name: Read final_name from file
         id: read_name
-        run: | 
-          echo "final_name=$(cat build.txt)" >> $GITHUB_OUTPUT
+        run: |
+          echo "final_name=$(cat build.txt)" >> "$GITHUB_OUTPUT"
         working-directory: ./PixelPropsModule
 
-      - name: Copy prop to result ${{ matrix.device_name }}
+      - name: Copy prop to result
         working-directory: ./PixelPropsModule
         run: |
           cp ./**/**/{system,module}.prop .
-          zip -r ${{ steps.read_name.outputs.final_name }}.zip system.prop module.prop customize.sh META-INF
+          zip -r "${{ steps.read_name.outputs.final_name }}.zip" system.prop module.prop customize.sh META-INF
 
       - name: Search archive zip
         id: find-zip
         working-directory: ./PixelPropsModule
         run: |
-          echo "zipname=$(find /home/runner/work/PixelPropsModule/PixelPropsModule/PixelPropsModule -type f -name '*Pixel*.zip' -print -quit | sed 's|^./||')" >> $GITHUB_OUTPUT
-    
+          echo "zipname=$(find "$PWD" -type f -name '*Pixel*.zip' -print -quit)" >> "$GITHUB_OUTPUT"
+
       - name: Upload PixelProps to Releases
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           files: /home/runner/work/PixelPropsModule/PixelPropsModule/PixelPropsModule/*Pixel*.zip
           token: ${{ secrets.TOKEN_GITHUB }}
